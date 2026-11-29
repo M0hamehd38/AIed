@@ -9,3 +9,8 @@ staticfiles/
 static/fonts/DigiRastinPlus-*
 db.sqlite3-wal
 db.sqlite3-shm
+
+# local virtualenv and per-user PyCharm state
+.venv/
+.idea/workspace.xml
+.idea/shelf/
