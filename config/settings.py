@@ -28,6 +28,8 @@ INSTALLED_APPS = [
     'apps.accounts',
     'apps.courses',
     'apps.insights',
+    'apps.knowledge',
+    'apps.guard',
     'apps.audit',
     'apps.audio',
     'apps.panel',

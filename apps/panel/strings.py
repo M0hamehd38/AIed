@@ -1,11 +1,11 @@
 """Persian UI strings for the teacher panel (kept apart from code and templates' logic)."""
 NAV = {
     'dashboard': 'نمای کلی', 'live': 'جلسه‌ی زنده', 'audio': 'شنود و تحلیل صوت', 'students': 'دانشجویان',
-    'analytics': 'تحلیل یادگیری', 'suggestions': 'پیشنهادهای هوشمند', 'courses': 'درس‌ها و جلسات', 'settings': 'تنظیمات',
+    'analytics': 'تحلیل یادگیری', 'suggestions': 'پیشنهادهای هوشمند', 'knowledge': 'دانش درس و پرسش', 'quality': 'کنترل کیفیت AI', 'courses': 'درس‌ها و جلسات', 'settings': 'تنظیمات',
 }
 SUB = {
     'live': 'آزمونک زنده و پاسخ لحظه‌ای', 'audio': 'فقط با رضایت و کنترل شما', 'students': 'تسلط و مشارکت، با شواهد',
-    'analytics': 'مفاهیم، روند ترم و تحلیل سؤال', 'suggestions': 'هیچ پیشنهادی بدون تأیید شما اجرا نمی‌شود',
+    'analytics': 'مفاهیم، روند ترم و تحلیل سؤال', 'suggestions': 'هیچ پیشنهادی بدون تأیید شما اجرا نمی‌شود', 'knowledge': 'پاسخ فقط از منابع خود شما؛ وگرنه «نمی‌دانم»', 'quality': 'گاردریل: هر پاسخ پیش از نمایش ارزیابی و ثبت می‌شود',
     'courses': 'مفاهیم، جلسات و بانک سؤال', 'settings': 'آستانه‌ها، حریم خصوصی و نگهداری داده',
 }
 INSUFFICIENT = 'داده کافی نیست'
@@ -17,10 +17,26 @@ LEVEL_COLOR = {'g': 'var(--green)', 'o': 'var(--orange)', 'r': 'var(--red)'}
 AUDIT_ACTIONS = {'approve': ('تأیید', 'green'), 'reject': ('رد', 'gray'), 'edit': ('ویرایش', 'purple'),
                  'draft_question': ('ساخت پیش‌نویس', 'blue'), 'settings': ('تنظیمات', 'gray'),
                  'create_course': ('ایجاد درس', 'blue'), 'import_students': ('ورود دانشجو', 'blue'),
-                 'approve_question': ('تأیید سؤال', 'green'), 'account': ('حساب کاربری', 'gray'), 'ai_request': ('مدل زبانی', 'purple')}
+                 'approve_question': ('تأیید سؤال', 'green'), 'account': ('حساب کاربری', 'gray'), 'ai_request': ('مدل زبانی', 'purple'),
+                 'knowledge_add': ('افزودن منبع', 'blue'), 'knowledge_delete': ('حذف منبع', 'gray'),
+                 'knowledge_ask': ('پرسش از دستیار', 'purple'), 'guard_escalate': ('ارجاع به انسان', 'purple'),
+                 'guard_block': ('مسدود (گاردریل)', 'red'), 'guard_review': ('بررسی کارشناسی', 'green'),
+                 'guard_feedback': ('بازخورد پاسخ', 'gray'), 'guard_suite': ('آزمون گاردریل', 'blue'), 'guard_policy': ('سیاست گاردریل', 'gray')}
 ACCOUNT_FIELDS = {'full_name': 'نام', 'mobile': 'شماره‌ی موبایل', 'sms_opt_in': 'دریافت پیامک'}
 ACCOUNT_AUDIT = {'profile': 'ویرایش حساب: {fields}', 'email': 'تغییر ایمیل ورود', 'password': 'تغییر رمز عبور'}
+GUARD_SCORES = {'groundedness': 'پشتوانه‌ی مستند', 'retrieval_adequacy': 'کفایت منابع', 'relevance': 'ارتباط', 'context_consistency': 'سازگاری زمینه',
+                'completeness': 'کفایت پاسخ', 'compliance': 'انطباق', 'citation_quality': 'کیفیت استناد', 'clarity': 'زبان و وضوح', 'risk': 'ایمنی'}
 MSG = {
+    'guard_reviewed': 'بررسی کارشناسی ثبت شد.',
+    'guard_bad_review': 'نتیجه‌ی بررسی را انتخاب کنید.',
+    'guard_feedback_up': 'بازخورد شما ثبت شد. سپاس.',
+    'guard_feedback_down': 'بازخورد ثبت شد و این پاسخ به صف بررسی انسانی در «کنترل کیفیت AI» رفت.',
+    'kb_added': 'منبع «{title}» در {n} بخش به دانش درس اضافه شد.',
+    'kb_deleted': 'منبع «{title}» از دانش درس حذف شد.',
+    'kb_empty': 'متنی برای افزودن پیدا نشد. متن را بچسبانید یا فایل متنی (.txt یا .md با کدگذاری UTF-8) انتخاب کنید.',
+    'kb_bad_file': 'فایل خوانده نشد. فقط فایل متنی .txt یا .md با کدگذاری UTF-8 و حداکثر ۱ مگابایت پذیرفته می‌شود.',
+    'kb_no_question': 'سؤالی نوشته نشده است.',
+    'kb_too_soon': 'چند ثانیه صبر کنید و دوباره بپرسید.',
     'approved': 'پیشنهاد تأیید و در لاگ ممیزی ثبت شد.',
     'rejected': 'پیشنهاد رد و در لاگ ممیزی ثبت شد.',
     'edited': 'ویرایش ذخیره شد.',

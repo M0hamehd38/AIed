@@ -14,7 +14,7 @@ from django.contrib.auth.decorators import login_required
 from django.core.cache import cache
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
-from django.db.models import F, Func, IntegerField, Max, OuterRef, Subquery
+from django.db.models import Count, F, Func, IntegerField, Max, OuterRef, Subquery
 from django.http import Http404, HttpResponse, HttpResponseBadRequest, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -30,8 +30,11 @@ from apps.audio.models import Transcript, TranscriptSignal
 from apps.audit.models import AuditLog, record
 from apps.courses.models import (Concept, Course, Enrollment, Option, Question, QuestionConcept, Response, Session,
                                  SessionQuestion)
+from apps.guard.models import Evaluation
 from apps.insights import assistant, llm, services
 from apps.insights.models import Suggestion
+from apps.knowledge import services as kb
+from apps.knowledge.models import Document
 from apps.live import services as live_service
 from apps.live import strings as LS
 from lib.analytics import Stat, confidence, stat, wilson
@@ -69,12 +72,13 @@ def active_course(request):
 def panel_context(request, view, data=None, **extra):
     course = data.course if data else active_course(request)
     pending = Suggestion.objects.filter(course=course, status=Suggestion.Status.PENDING).count() if course else 0
+    reviews = Evaluation.objects.filter(course=course, review_status=Evaluation.Review.PENDING).count() if course else 0
     sessions = data.sessions if data else (list(course.sessions.all()) if course else [])
     ctx = {
         'view': view, 'courses': my_courses(request), 'course': course, 'data': data,
         'th': data.th if data else services.thresholds(services.course_settings(course)) if course else None,
         'cfg': data.settings if data else (services.course_settings(course) if course else services.DEFAULTS),
-        'nav': [(k, v) for k, v in S.NAV.items()], 'pending_count': pending,
+        'nav': [(k, v) for k, v in S.NAV.items()], 'pending_count': pending, 'review_count': reviews,
         'cur_session': sessions[-1] if sessions else None, 'T': S,
         'page_title': S.NAV.get(view, ''), 'page_sub': S.SUB.get(view, ''),
         'initial': request.user.full_name.replace('دکتر', '').strip()[:1],
@@ -407,6 +411,72 @@ def suggestions_ai(request, data):
             messages.success(request, S.MSG['ai_done'].format(kept=fa(kept), dropped=fa(offered - kept)) if offered > kept
                              else S.MSG['ai_done_all'].format(kept=fa(kept)) if kept else S.MSG['ai_none'])
     return redirect('panel:suggestions')
+
+
+# ---------------------------------------------------------------- knowledge layer (RAG)
+def knowledge_page(request, data, **extra):
+    docs = Document.objects.filter(course=data.course).annotate(parts=Count('passages'))
+    ctx = panel_context(request, 'knowledge', data, docs=docs, kinds=Document.Kind.choices, llm=llm.describe(), **extra)
+    return render(request, 'panel/knowledge.html', ctx)
+
+
+@with_course
+def knowledge(request, data):
+    return knowledge_page(request, data)
+
+
+@with_course
+@require_POST
+def knowledge_ask(request, data):
+    """Answer from the course's own sources only; otherwise «نمی‌دانم». Shown on the same page, not stored."""
+    question = ' '.join(request.POST.get('q', '').split())[:500]
+    if not question:
+        messages.error(request, S.MSG['kb_no_question'])
+        return redirect('panel:knowledge')
+    try:
+        answer = kb.ask(data, question, request.user)
+    except kb.TooSoon:
+        messages.error(request, S.MSG['kb_too_soon'])
+        return knowledge_page(request, data, question=question)
+    except llm.LLMUnavailable as e:
+        messages.error(request, {'rate_limited': S.MSG['ai_rate_limited'], 'auth': S.MSG['ai_auth']}.get(str(e), S.MSG['ai_failed']))
+        return knowledge_page(request, data, question=question)
+    return knowledge_page(request, data, question=question, answer=answer)
+
+
+@with_course
+@require_POST
+def knowledge_add(request, data):
+    text = request.POST.get('text', '')
+    f = request.FILES.get('file')
+    if f:
+        try:
+            if f.size > 1_000_000 or not f.name.lower().endswith(('.txt', '.md')):
+                raise ValueError
+            text = f.read().decode('utf-8-sig')
+        except (ValueError, UnicodeDecodeError):
+            messages.error(request, S.MSG['kb_bad_file'])
+            return redirect('panel:knowledge')
+    kind = request.POST.get('kind')
+    kind = kind if kind in Document.Kind.values else Document.Kind.NOTES
+    title = request.POST.get('title', '').strip() or (f.name.rsplit('.', 1)[0] if f else '')
+    try:
+        doc = kb.add_document(data.course, title, text, kind, request.user)
+    except ValueError:
+        messages.error(request, S.MSG['kb_empty'])
+    else:
+        messages.success(request, S.MSG['kb_added'].format(title=doc.title, n=fa(doc.passages.count())))
+    return redirect('panel:knowledge')
+
+
+@teacher_required
+@require_POST
+def knowledge_delete(request, pk):
+    doc = get_object_or_404(Document, pk=pk, course__teacher=request.user)
+    title = doc.title
+    kb.delete_document(doc, request.user)
+    messages.success(request, S.MSG['kb_deleted'].format(title=title))
+    return redirect('panel:knowledge')
 
 
 def my_suggestion(request, pk):

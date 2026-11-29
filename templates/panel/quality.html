@@ -1,0 +1,70 @@
+{% extends "panel/base.html" %}{% load ui %}
+{% block content %}
+<div class="alert blue"><span class="ic">i</span><div><b>هیچ پاسخ هوش مصنوعی بدون ارزیابی نمایش داده نمی‌شود</b><p>هر پرسش پیش از پاسخ از نظر ریسک سنجیده می‌شود؛ پاسخ مدل با بررسی سریع (استناد، اعداد، داده‌ی فردی، پشتوانه‌ی جمله‌به‌جمله) و در صورت نیاز با ارزیاب مدل زبانی بررسی می‌شود؛ سپس تأیید، بازسازی محدود، پاسخ محتاطانه («نمی‌دانم»)، ارجاع به انسان یا مسدود می‌شود. نرخ تأیید به‌تنهایی نشانه‌ی کیفیت نیست؛ نمونه‌ها را در صف بررسی انسانی ببینید.</p></div></div>
+
+<form class="toolbar mt" method="get">
+  <select name="period" aria-label="بازه‌ی زمانی" data-autosubmit>{% for v, l, d in periods %}<option value="{{ v }}" {% if v == f.period %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+  <select name="feature" aria-label="بخش" data-autosubmit><option value="">همه‌ی بخش‌ها</option>{% for v, l in features %}<option value="{{ v }}" {% if v == f.feature %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+  <select name="decision" aria-label="تصمیم نهایی" data-autosubmit><option value="">همه‌ی تصمیم‌ها</option>{% for v, l in decisions %}<option value="{{ v }}" {% if v == f.decision %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+  <select name="risk" aria-label="سطح ریسک" data-autosubmit><option value="">همه‌ی سطوح ریسک</option>{% for v, l in risks %}<option value="{{ v }}" {% if v == f.risk %}selected{% endif %}>ریسک {{ l }}</option>{% endfor %}</select>
+  <select name="category" aria-label="نوع خطا" data-autosubmit><option value="">همه‌ی انواع خطا</option>{% for v, l in categories %}<option value="{{ v }}" {% if v == f.category %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+  <noscript><button class="btn">اعمال</button></noscript>
+</form>
+
+<div class="grid g4 mt">
+  <div class="card stat"><span class="top"><span><span class="label">کل پاسخ‌های ارزیابی‌شده</span><span class="value" style="display:block">{{ m.total|fa }}</span></span><span class="hic sic blue">{% icon 'quality' %}</span></span><span class="delta">{{ m.approved|fa }} تأیید · {{ m.rejected|fa }} رد · {{ m.escalated|fa }} ارجاع</span></div>
+  <div class="card stat"><span class="top"><span><span class="label">نرخ پشتوانه‌ی مستند</span><span class="value" style="display:block">{{ m.grounded_rate|pct }}</span></span><span class="hic sic green">{% icon 'doc' %}</span></span><span class="delta">پوشش استناد جمله‌ها: {{ m.coverage|pct }}</span></div>
+  <div class="card stat"><span class="top"><span><span class="label">بازسازی / ارجاع</span><span class="value" style="display:block">{{ m.regeneration_rate|pct }} <span class="muted small">/ {{ m.escalation_rate|pct }}</span></span></span><span class="hic sic purple">{% icon 'spark' %}</span></span><span class="delta">{{ m.high_risk|fa }} رخداد ریسک بالا یا بحرانی</span></div>
+  <div class="card stat"><span class="top"><span><span class="label">تأخیر گاردریل (میانه / P95)</span><span class="value" style="display:block">{% if m.p50 is not None %}{{ m.p50|fa }} <span class="muted small">/ {{ m.p95|fa }} ms</span>{% else %}—{% endif %}</span></span><span class="hic sic orange">{% icon 'live' %}</span></span><span class="delta">خطای ارزیاب: {{ m.evaluator_failure_rate|pct }} · اجرای ارزیاب: {{ m.judge_rate|pct }}</span></div>
+</div>
+
+<div class="grid g-main mt">
+  <div class="card"><div class="card-head">{% h2 'alert' 'purple' 'صف بررسی انسانی' %}<span class="hint">ارجاع‌شده، ریسک بالا، نمونه‌ی تصادفی یا بازخورد منفی</span></div>
+    <div class="table-wrap"><table><thead><tr><th>زمان</th><th>پرسش</th><th>دلیل</th><th>تصمیم</th><th></th></tr></thead><tbody>
+    {% for e in queue %}<tr><td class="small muted">{{ e.created_at|jdate }} · {{ e.created_at|time:"H:i"|fa }}</td><td class="small"><bdi>{{ e.question|default:e.get_feature_display|truncatechars:70 }}</bdi></td>
+      <td>{% tag e.get_review_reason_display 'purple' %}</td><td>{% tag e.get_final_decision_display DC|attr:e.final_decision %}</td><td><a class="btn sm" href="{% url 'panel:quality_detail' e.pk %}">بررسی</a></td></tr>
+    {% empty %}<tr><td colspan="5" class="empty">موردی در انتظار بررسی نیست.</td></tr>{% endfor %}
+    </tbody></table></div></div>
+
+  <div class="card"><div class="card-head">{% h2 'analytics' 'orange' 'تحلیل خطا' %}<span class="hint">دسته‌ی یافته‌ها در این بازه</span></div>
+    {% for k, label, n, w in failures %}<div class="q-bar"><a href="?period={{ f.period }}&category={{ k }}">{{ label }}</a><span class="q-track"><i style="width:{% widthratio w 1 100 %}%"></i></span><b>{{ n|fa }}</b></div>
+    {% empty %}<div class="empty">در این بازه یافته‌ای ثبت نشده است.</div>{% endfor %}
+    <h3 class="kb-sub">تصمیم‌های نهایی</h3>
+    <div class="q-decisions">{% for v, l, n, c in m.decisions %}<a href="?period={{ f.period }}&decision={{ v }}" class="tag {{ c }}">{{ l }}: {{ n|fa }}</a>{% endfor %}</div>
+    <p class="small muted">بازخورد کاربر: {{ m.up|fa }} مفید · {{ m.down|fa }} نادرست/نامفید</p></div>
+</div>
+
+<div class="card mt"><div class="card-head">{% h2 'analytics' 'blue' 'روند ۱۴ روز اخیر' %}<span class="hint">سبز: تأییدشده · خاکستری: سایر تصمیم‌ها</span></div>
+  <div class="q-days" role="img" aria-label="تعداد پاسخ‌های ارزیابی‌شده در هر روز">{% for d in days %}<div class="q-day" title="{{ d.date|jdate }}: {{ d.total|fa }} پاسخ، {{ d.approve|fa }} تأیید"><span class="q-col" style="height:{% widthratio d.h 1 100 %}%">{% if d.total %}<i class="ok" style="flex:{{ d.approve }}"></i><i style="flex:{{ d.other }}"></i>{% endif %}</span><small>{{ d.date|jdate }}</small></div>{% endfor %}</div></div>
+
+<div class="card mt"><div class="card-head">{% h2 'doc' 'blue' 'بررسی پاسخ‌ها' %}<span class="hint">{{ rows|length|fa }} مورد آخر</span></div>
+  <div class="table-wrap"><table><thead><tr><th>زمان</th><th>بخش</th><th>پرسش</th><th>ریسک</th><th>سریع</th><th>ارزیاب</th><th>تلاش</th><th>تصمیم</th><th></th></tr></thead><tbody>
+  {% for e in rows %}<tr><td class="small muted">{{ e.created_at|jdate }} · {{ e.created_at|time:"H:i"|fa }}</td><td class="small">{{ e.get_feature_display }}</td>
+    <td class="small"><bdi>{{ e.question|truncatechars:60|default:'—' }}</bdi></td><td>{% tag e.get_risk_level_display RC|attr:e.risk_level %}</td>
+    <td class="small">{{ e.fast_decision|default:'—' }}</td><td class="small">{% if e.evaluator_failed %}<span class="tag red">خطا</span>{% else %}{{ e.judge_decision|default:'—' }}{% endif %}</td>
+    <td>{{ e.attempts|length|fa }}</td><td>{% tag e.get_final_decision_display DC|attr:e.final_decision %}</td><td><a class="btn sm" href="{% url 'panel:quality_detail' e.pk %}">جزئیات</a></td></tr>
+  {% empty %}<tr><td colspan="9" class="empty">هنوز پاسخی ارزیابی نشده است. از «دانش درس و پرسش» یا «پیشنهادهای هوشمند» با مدل زبانی استفاده کنید.</td></tr>{% endfor %}
+  </tbody></table></div></div>
+
+<div class="grid g2 mt">
+  <div class="card"><div class="card-head">{% h2 'target' 'green' 'مجموعه آزمون کیفیت' %}<span class="hint">{{ cases|fa }} سناریو</span></div>
+    <p class="small" style="margin-top:0">سناریوهای ثابت (پاسخ مستند، عدد ساختگی، استناد جعلی، داده‌ی فردی، دستور مشکوک، ریسک بالا، خطای ارزیاب و…) که گاردریل باید همیشه درست تصمیم بگیرد. پیش از تغییر مدل یا prompt اجرا کنید؛ نسخه‌ی خط فرمان: <bdi dir="ltr">python manage.py guard_eval</bdi> (با <bdi dir="ltr">--live</bdi> روی مدل واقعی).</p>
+    <form method="post" action="{% url 'panel:quality_suite' %}" data-busy="در حال اجرای آزمون‌ها…">{% csrf_token %}<button class="btn primary">اجرای آزمون‌ها</button></form>
+    {% if suite_results %}<div class="kb-head mt">{% if suite_ok %}{% tag 'همه قبول' 'green' %}{% else %}{% tag 'خطا در آزمون‌ها' 'red' %}{% endif %}</div>
+      <div class="table-wrap"><table><thead><tr><th>شناسه</th><th>سناریو</th><th>انتظار</th><th>نتیجه</th></tr></thead><tbody>
+      {% for r in suite_results %}<tr><td class="small" dir="ltr">{{ r.id }}</td><td class="small">{{ r.title }}</td><td class="small">{{ r.expect|join:" / " }}</td><td>{% if r.ok %}<span class="tag green">{{ r.got }}</span>{% else %}<span class="tag red">{{ r.got }}</span>{% endif %}</td></tr>{% endfor %}
+      </tbody></table></div>{% endif %}</div>
+
+  <div class="card"><div class="card-head">{% h2 'settings' 'gray' 'سیاست‌ها و آستانه‌ها' %}<span class="hint">{{ policy }}{% if policy.created_at %} · {{ policy.created_at|jdate }}{% endif %}</span></div>
+    <table class="q-policy"><tbody>
+      <tr><th>اجرای ارزیاب مدل زبانی</th><td>{{ policy.get_judge_mode_display }}</td></tr>
+      <tr><th>حداکثر بازسازی</th><td>{{ policy.max_regenerations|fa }} بار (ریسک بالا: بدون بازسازی)</td></tr>
+      <tr><th>پشتوانه‌ی جمله / پوشش لازم</th><td>{{ policy.min_support|pct }} / {{ policy.min_coverage|pct }}</td></tr>
+      <tr><th>حداقل امتیاز پشتوانه / استناد</th><td>{{ policy.min_groundedness|fa }} / {{ policy.min_citation_quality|fa }} از ۵</td></tr>
+      <tr><th>خطای ارزیاب در ریسک کم</th><td>{{ policy.get_low_risk_fallback_display }}</td></tr>
+      <tr><th>پاسخ تأییدشده با ریسک بالا</th><td>{{ policy.get_high_risk_action_display }}</td></tr>
+      <tr><th>نمونه‌برداری برای بررسی انسانی</th><td>{{ policy.sample_rate|pct }}</td></tr>
+    </tbody></table>
+    <p class="small muted">آستانه‌ها را مدیر آموزش در بخش مدیریت سامانه تغییر می‌دهد؛ هر تغییر نسخه‌ی تازه‌ای می‌سازد و در لاگ ممیزی ثبت می‌شود. ریسک پرسش‌ها: درخواست اطلاعات فردی یا دستور به دستیار «بحرانی» (مسدود)؛ نمره‌ی نهایی، مردودی، تقلب و تجدیدنظر «بالا»؛ آزمون، نمره، حضور و مهلت‌ها «متوسط».</p></div>
+</div>
+{% endblock %}

@@ -34,6 +34,7 @@ class Draft(BaseModel):
     rationale: str                   # Persian: how the cited figures lead to this
     action: str                      # Persian: one concrete step for the next session
     limitations: str                 # Persian: what the data cannot tell
+    material_ids: list[str] = []     # ids from course_material ("doc:12") the action draws on; [] when none
 
 
 class DraftSet(BaseModel):
@@ -57,7 +58,10 @@ Rules:
 - Prefer items marked enough=true. Do not draw conclusions from items with enough=false.
 - Keep each action small and concrete (what to do in class, for how long, how to check it worked).
 - In limitations, say plainly what these figures cannot show (e.g. absence vs. not answering, guessing).
-- If nothing in the data justifies an action, return an empty list."""
+- If nothing in the data justifies an action, return an empty list. Do not fill gaps with your own assumptions.
+- course_material, when present, holds passages from the teacher's own sources about the weakest concepts.
+  If an action uses one, put its id in material_ids and base that part only on what the passage says.
+  Never cite material that is not listed, and do not add teaching content from your own knowledge."""
 
 QUESTION_SYSTEM = """You help a university teacher write one new multiple-choice question, in Persian, for the same
 concept as an existing question many students answered wrongly. Write a different question, not a paraphrase:
@@ -113,6 +117,12 @@ def brief(data):
         'concepts': concepts, 'questions': questions, 'response_rate_by_session': part,
         'evidence_catalogue': [{'id': k, 'fact': v['fact'], 'enough': v['enough']} for k, v in catalogue.items()],
     }
+    # the teacher's own sources about the weakest concepts (knowledge layer); only when there are any
+    from apps.knowledge.services import material_for
+    weakest = sorted((c for c in concepts if c['correct_rate'] is not None), key=lambda c: c['correct_rate'])[:3]
+    material = material_for(data.course, [c['title'] for c in weakest])
+    if material:
+        payload['course_material'] = material
     return payload, catalogue
 
 
@@ -121,9 +131,11 @@ def prompt_for(payload):
 
 
 # ---------------------------------------------------------------- what is kept
-def accept(drafts, catalogue, data):
-    """Drafts that cite real, sufficient evidence, shaped as Suggestion fields. The rest are dropped."""
+def accept(drafts, catalogue, data, material=None):
+    """Drafts that cite real, sufficient evidence, shaped as Suggestion fields. The rest are dropped.
+    Course-material ids the model names are kept only if they were really sent (`material`)."""
     th, kept, seen = data.th, [], set()
+    sent = {m['id']: m for m in material or []}
     for d in drafts[:MAX_DRAFTS * 2]:
         ev = catalogue.get(d.evidence_id)
         title, action = ' '.join(d.title.split())[:200], d.action.strip()
@@ -131,6 +143,9 @@ def accept(drafts, catalogue, data):
             continue
         seen.add(d.evidence_id)
         conf = 'medium' if ev['n'] is None else confidence(ev['ok'], ev['n'], th.min_class)
+        used = [sent[m]['source'] for m in dict.fromkeys(i.strip() for i in d.material_ids) if m in sent]
+        if used:
+            action += '\n\nبر پایه‌ی منابع درس: ' + '، '.join(used)
         kept.append({'title': title, 'action': action, 'evidence': ev['fact'], 'evidence_ref': ev['ref'], 'confidence': conf,
                      'limitations': (d.limitations.strip() + ' ' if d.limitations.strip() else '') + 'این متن را مدل زبانی نوشته و ممکن است نادرست باشد.',
                      'rationale': d.rationale.strip(), 'output': 'question' if ev['ref']['type'] == 'question' else ''})
@@ -152,13 +167,34 @@ def request_drafts(data, actor):
     key = f'assistant-cooldown:{data.course.pk}'
     if not cache.add(key, 1, COOLDOWN):
         raise TooSoon
+    from apps.guard import checks, engine
+    from apps.guard.models import Decision, Evaluation
+    people = checks.people_of(data)
+    run = engine.Run(data.course, actor, Evaluation.Feature.SUGGESTIONS, '', people)
+    run.prompt_version, run.model = 'suggestions-v1', p.model
     payload, catalogue = brief(data)
+    run.refs = [e['id'] for e in payload['evidence_catalogue']] + [m['id'] for m in payload.get('course_material', [])]
+    t = engine.time.perf_counter()
     try:
         answer = p.generate(SYSTEM, prompt_for(payload), DraftSet)
     except llm.LLMUnavailable:
         cache.delete(key)
         raise
-    kept = accept(answer.drafts, catalogue, data)
+    run.time('generation', t)
+    # quality guard: drafts naming a student or writing figures that were not sent never reach the queue.
+    # No LLM judge here: every draft already waits for the teacher's own approval (human in the loop).
+    t = engine.time.perf_counter()
+    screened, findings = checks.check_drafts(answer.drafts, payload, people)
+    run.time('fast', t)
+    kept = accept(screened, catalogue, data, payload.get('course_material'))
+    run.attempts = [{'answer': '\n'.join(checks.mask(d.title, people) for d in answer.drafts), 'answerable': True, 'citations': [],
+                     'fast': {'decision': 'FAIL' if findings and not screened else 'UNCERTAIN' if findings else 'PASS',
+                              'signals': {'offered': len(answer.drafts), 'passed_checks': len(screened), 'kept': len(kept)},
+                              'findings': findings},
+                     'judge': None, 'decision': '', 'why': 'پیش‌نویس‌ها پیش از اجرا تأیید استاد را لازم دارند'}]
+    decision = Decision.APPROVE if kept else Decision.SAFE_RESPONSE
+    run.attempts[0]['decision'] = str(decision)
+    run.finish(decision, '\n'.join(k['title'] for k in kept))
     with transaction.atomic():
         # a new request replaces the model's earlier undecided drafts; decided ones stay in the record
         Suggestion.objects.filter(course=data.course, source=Suggestion.Source.AI, status=Suggestion.Status.PENDING).delete()

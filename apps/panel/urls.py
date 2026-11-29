@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import views
+from . import quality, views
 
 app_name = 'panel'
 urlpatterns = [
@@ -25,6 +25,15 @@ urlpatterns = [
     path('suggestions/<int:pk>/decide/', views.suggestion_decide, name='suggestion_decide'),
     path('suggestions/<int:pk>/edit/', views.suggestion_edit, name='suggestion_edit'),
     path('suggestions/<int:pk>/draft-question/', views.suggestion_draft_question, name='suggestion_draft_question'),
+    path('knowledge/', views.knowledge, name='knowledge'),
+    path('knowledge/ask/', views.knowledge_ask, name='knowledge_ask'),
+    path('knowledge/add/', views.knowledge_add, name='knowledge_add'),
+    path('knowledge/<int:pk>/delete/', views.knowledge_delete, name='knowledge_delete'),
+    path('quality/', quality.quality, name='quality'),
+    path('quality/suite/', quality.quality_suite, name='quality_suite'),
+    path('quality/<int:pk>/', quality.quality_detail, name='quality_detail'),
+    path('quality/<int:pk>/review/', quality.quality_review, name='quality_review'),
+    path('quality/<int:pk>/feedback/', quality.quality_feedback, name='quality_feedback'),
     path('evidence/', views.evidence, name='evidence'),
     path('courses/', views.courses, name='courses'),
     path('courses/new/', views.course_create, name='course_create'),

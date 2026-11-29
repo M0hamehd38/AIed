@@ -4,7 +4,7 @@
 <div class="card mt ai-request"><div class="card-head"><h2><span class="ai-badge">AI</span>پیشنهاد از مدل زبانی</h2>
     {% if llm.on %}{% tag llm.label 'purple' %}<span class="hint">{{ llm.where }}</span>{% else %}{% tag 'تنظیم نشده' 'gray' %}{% endif %}</div>
   {% if llm.on %}
-    <p class="small" style="margin-top:0">مدل فقط اعداد تجمیعی همین درس را می‌بیند: تسلط هر مفهوم و هر سؤال، تعداد پاسخ‌ها و نرخ پاسخ هر جلسه. نام، کد یا پاسخ هیچ دانشجویی فرستاده نمی‌شود. هر پیشنهاد باید به یکی از شواهد درس استناد کند؛ پیشنهادِ بی‌شواهد یا با داده‌ی ناکافی کنار گذاشته می‌شود. عدد شواهد و سطح اطمینان را خود سامانه حساب می‌کند، نه مدل.</p>
+    <p class="small" style="margin-top:0">مدل فقط اعداد تجمیعی همین درس را می‌بیند: تسلط هر مفهوم و هر سؤال، تعداد پاسخ‌ها و نرخ پاسخ هر جلسه؛ و اگر در <a href="{% url 'panel:knowledge' %}">دانش درس</a> منبعی افزوده باشید، چند بخش مرتبط با ضعیف‌ترین مفاهیم. نام، کد یا پاسخ هیچ دانشجویی فرستاده نمی‌شود. هر پیشنهاد باید به یکی از شواهد درس استناد کند؛ پیشنهادِ بی‌شواهد یا با داده‌ی ناکافی کنار گذاشته می‌شود. عدد شواهد و سطح اطمینان را خود سامانه حساب می‌کند، نه مدل.</p>
     <div class="actions" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
       <form method="post" action="{% url 'panel:suggestions_ai' %}" data-busy="در حال تحلیل… (ممکن است تا یک دقیقه طول بکشد)">{% csrf_token %}<button class="btn primary" {% if not data.responses %}disabled{% endif %}>درخواست پیشنهاد تازه</button></form>
       {% if brief %}<details class="sent-data"><summary>داده‌ای که فرستاده می‌شود</summary><pre dir="ltr">{{ brief }}</pre></details>{% endif %}

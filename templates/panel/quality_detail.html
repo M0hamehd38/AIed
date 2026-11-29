@@ -1,0 +1,55 @@
+{% extends "panel/base.html" %}{% load ui %}
+{% block content %}
+<p><a class="link" href="{% url 'panel:quality' %}">← بازگشت به کنترل کیفیت</a></p>
+<div class="grid g-main">
+  <div class="card"><div class="card-head">{% h2 'doc' 'blue' 'درخواست و تصمیم' %}{% tag e.get_final_decision_display DC|attr:e.final_decision %}</div>
+    <table class="q-policy"><tbody>
+      <tr><th>بخش</th><td>{{ e.get_feature_display }}</td></tr>
+      <tr><th>زمان</th><td>{{ e.created_at|jdate }} · {{ e.created_at|time:"H:i"|fa }}{% if e.actor %} · {{ e.actor.full_name }}{% endif %}</td></tr>
+      {% if e.question %}<tr><th>پرسش</th><td><bdi>{{ e.question }}</bdi></td></tr>{% endif %}
+      <tr><th>ریسک</th><td>{% tag e.get_risk_level_display RC|attr:e.risk_level %} {% for r in e.risk_reasons %}<span class="small muted">{{ r }}</span>{% if not forloop.last %}، {% endif %}{% endfor %}</td></tr>
+      <tr><th>منابع فرستاده‌شده</th><td class="small" dir="ltr" style="text-align:right">{{ e.retrieval_refs|join:", "|default:"—" }}</td></tr>
+      {% if e.screened_refs %}<tr><th>منابع کنارگذاشته</th><td class="small"><span class="tag red">دستور مشکوک</span> <bdi dir="ltr">{{ e.screened_refs|join:", " }}</bdi></td></tr>{% endif %}
+      <tr><th>یافته‌ها</th><td>{% for c in cats %}<span class="tag orange">{{ c }}</span> {% empty %}—{% endfor %}</td></tr>
+      <tr><th>مدل / prompt / سیاست</th><td class="small" dir="ltr" style="text-align:right">{{ e.model|default:"—" }} · {{ e.prompt_version|default:"—" }} · {{ e.policy_version }}</td></tr>
+      <tr><th>تأخیر (ms)</th><td class="small">{% for k, v in e.latency_ms.items %}{{ k }}: {{ v|fa }}{% if not forloop.last %} · {% endif %}{% endfor %}</td></tr>
+      {% if e.user_feedback %}<tr><th>بازخورد کاربر</th><td>{% if e.user_feedback == 'up' %}{% tag 'مفید' 'green' %}{% else %}{% tag 'نادرست یا نامفید' 'red' %}{% endif %}</td></tr>{% endif %}
+    </tbody></table>
+    <h3 class="kb-sub">پاسخ نهایی نمایش‌داده‌شده</h3>
+    <p class="kb-text">{{ e.final_answer|default:"(پاسخی نمایش داده نشد)"|linebreaksbr }}</p></div>
+
+  <div class="card"><div class="card-head">{% h2 'target' 'purple' 'بررسی کارشناسی' %}{% if e.review_status %}{% tag e.get_review_status_display 'purple' %}{% endif %}</div>
+    {% if e.review_reason %}<p class="small">دلیل ورود به صف: <b>{{ e.get_review_reason_display }}</b></p>{% endif %}
+    {% if e.reviewed_at %}<p class="small muted">آخرین بررسی: {{ e.reviewer.full_name }} · {{ e.reviewed_at|jdate }}{% if e.review_error_source %} · منشأ خطا: {{ e.get_review_error_source_display }}{% endif %}{% if e.review_note %}<br>{{ e.review_note }}{% endif %}</p>{% endif %}
+    <form method="post" action="{% url 'panel:quality_review' e.pk %}">{% csrf_token %}
+      <div class="field"><label>تصمیم گاردریل درست بود؟</label>
+        <label class="small"><input type="radio" name="status" value="confirmed" {% if e.review_status == 'confirmed' %}checked{% endif %}> بله، درست بود</label><br>
+        <label class="small"><input type="radio" name="status" value="overridden" {% if e.review_status == 'overridden' %}checked{% endif %}> نه، نادرست بود</label></div>
+      <div class="field"><label for="qSrc">اگر خطا بود، از کجا؟</label><select id="qSrc" name="error_source"><option value="">—</option>{% for v, l in error_sources %}<option value="{{ v }}" {% if v == e.review_error_source %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+      <div class="field"><label for="qNote">توضیح (مثلاً منبعی که باید اضافه شود یا اصلاح prompt)</label><textarea id="qNote" name="note" rows="3" maxlength="500">{{ e.review_note }}</textarea></div>
+      <button class="btn primary">ثبت بررسی</button>
+    </form>
+    <p class="small muted">بررسی‌ها برای کالیبره‌کردن آستانه‌ها و افزودن سناریو به مجموعه آزمون استفاده می‌شوند، نه برای تغییر خودکار سیاست یا آموزش مدل.</p></div>
+</div>
+
+{% for t in attempts %}
+<div class="card mt"><div class="card-head">{% h2 'spark' 'green' t.title %}<span>{% tag 'سریع: '|add:t.fast.decision 'blue' %} {% if t.judge %}{% if t.judge.error %}{% tag 'ارزیاب: خطا' 'red' %}{% else %}{% tag 'ارزیاب: '|add:t.judge.decision 'purple' %}{% endif %}{% endif %} {% tag t.a.decision DC|attr:t.a.decision %}</span></div>
+  {% if t.a.why %}<p class="small muted" style="margin-top:0">{{ t.a.why }}</p>{% endif %}
+  <h3 class="kb-sub">پاسخ مدل</h3><p class="kb-text">{{ t.a.answer|default:"—"|linebreaksbr }}</p>
+  {% if t.a.citations %}<h3 class="kb-sub">استنادهای مدل</h3><ol class="kb-cites">{% for c in t.a.citations %}<li><span class="tag gray" dir="ltr">{{ c.source_id }}</span><blockquote>«{{ c.quote }}»</blockquote></li>{% endfor %}</ol>{% endif %}
+  <div class="grid g2 mt">
+    <div><h3 class="kb-sub">بررسی سریع</h3>
+      <p class="small">{% for k, v in t.fast.signals.items %}{% if k != 'sentence_support' %}<span class="muted">{{ k }}</span>: {{ v }}{% if not forloop.last %} · {% endif %}{% endif %}{% endfor %}</p>
+      {% for x in t.findings %}<div class="small"><span class="tag {% if x.critical %}red{% else %}orange{% endif %}">{{ x.label }}</span> {{ x.detail }}</div>{% empty %}<p class="small muted">یافته‌ای نداشت.</p>{% endfor %}</div>
+    <div><h3 class="kb-sub">ارزیاب مدل زبانی</h3>
+      {% if not t.judge %}<p class="small muted">اجرا نشد (طبق سیاست لازم نبود).</p>
+      {% elif t.judge.error %}<p class="small"><span class="tag red">خطای ارزیاب</span> <bdi dir="ltr">{{ t.judge.error }}</bdi> — طبق سیاست fail-safe رفتار شد.</p>
+      {% else %}{% for k, label, v in t.scores %}<div class="q-bar"><span>{{ label }}</span><span class="q-track"><i style="width:{% widthratio v 5 100 %}%"></i></span><b>{{ v|fa }}</b></div>{% endfor %}
+        {% if t.judge.summary %}<p class="small">{{ t.judge.summary }}</p>{% endif %}
+        {% for c in t.judge.unsupported_claims %}<div class="small"><span class="tag red">بی‌پشتوانه</span> {{ c }}</div>{% endfor %}
+        {% for c in t.judge.contradictions %}<div class="small"><span class="tag red">تناقض</span> {{ c }}</div>{% endfor %}
+        {% for c in t.judge.missing_information %}<div class="small"><span class="tag orange">ناقص</span> {{ c }}</div>{% endfor %}
+        <p class="small muted">پیشنهاد ارزیاب: {{ t.judge.recommended_action }} · ریسک از نگاه ارزیاب: {{ t.judge.risk_level }}</p>{% endif %}</div>
+  </div></div>
+{% empty %}<div class="card mt"><div class="empty">پاسخی تولید نشد: درخواست پیش از ارسال به مدل در دروازه‌ی ریسک یا بازیابی متوقف شد.</div></div>{% endfor %}
+{% endblock %}

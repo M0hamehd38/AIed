@@ -1,0 +1,78 @@
+{% extends "panel/base.html" %}{% load ui %}
+{% block content %}
+<div class="alert blue"><span class="ic">i</span><div><b>دستیار فقط از منابع همین درس پاسخ می‌دهد</b><p>پاسخ از دو جا می‌آید: منابعی که خودتان پایین اضافه می‌کنید (طرح درس، جزوه، بخشی از کتاب) و آمار تجمیعی و بی‌نام کلاس. هر جمله‌ی پاسخ باید با نقل‌قول عینی از یکی از این منابع همراه باشد. اگر منبعی پاسخ را نداشته باشد، یا پاسخ مدل با منابع جور درنیاید، دستیار می‌گوید «نمی‌دانم».</p></div></div>
+
+<div class="card mt"><div class="card-head">{% h2 'knowledge' 'purple' 'پرسش از دستیار' %}
+  {% if llm.on %}{% tag llm.label 'purple' %}<span class="hint">{{ llm.where }}</span>{% else %}{% tag 'بدون مدل زبانی' 'gray' %}<span class="hint">فقط مرتبط‌ترین بخش‌های منابع نمایش داده می‌شود</span>{% endif %}</div>
+  <form method="post" action="{% url 'panel:knowledge_ask' %}" data-busy="در حال جست‌وجو در منابع…">{% csrf_token %}
+    <div class="field"><label for="kbQ">سؤال شما درباره‌ی این درس</label>
+      <textarea id="kbQ" name="q" required maxlength="500" placeholder="مثلاً: طبق طرح درس، آزمون میان‌ترم چه مباحثی را شامل می‌شود؟ یا: کدام مفهوم کمترین تسلط را دارد؟">{{ question|default:'' }}</textarea></div>
+    <button class="btn primary">بپرس</button>
+  </form>
+
+  {% if answer %}
+  <div class="kb-answer mt" aria-live="polite">
+    {% if answer.status == 'answered' %}
+      <div class="kb-head">{% tag 'پاسخ از منابع درس' 'green' %}<span class="hint">{{ answer.citations|length|fa }} استناد · {{ answer.model }}</span></div>
+      <p class="kb-text">{{ answer.text|linebreaksbr }}</p>
+      <h3 class="kb-sub">استنادها</h3>
+      <ol class="kb-cites">{% for c in answer.citations %}
+        <li><span class="tag {% if c.kind == 'doc' %}blue{% else %}gray{% endif %}">{{ c.label }}</span><blockquote>«{{ c.quote }}»</blockquote></li>
+      {% endfor %}</ol>
+      <p class="small muted">این متن را مدل زبانی نوشته است. هر استناد به‌صورت خودکار با متن منبع تطبیق داده شده، اما پیش از استفاده آن را بخوانید.</p>
+      {% if answer.evaluation %}<form method="post" action="{% url 'panel:quality_feedback' answer.evaluation.pk %}" class="kb-feedback">{% csrf_token %}
+        <span class="small muted">این پاسخ درست و مفید بود؟</span>
+        <button class="btn sm" name="v" value="up">بله</button><button class="btn sm" name="v" value="down">نادرست یا نامفید</button></form>{% endif %}
+    {% elif answer.status == 'escalated' %}
+      <div class="kb-head">{% tag 'ارجاع به بررسی کارشناسی' 'purple' %}</div>
+      <p class="kb-text">{{ answer.text }}</p>
+      <p class="small muted">این پرسش به تصمیم‌های اثرگذار بر دانشجو (نمره، مردودی، انضباط…) مربوط است یا ارزیاب کیفیت نتوانست پاسخ را تأیید کند. مورد در «صف بررسی انسانی» صفحه‌ی <a href="{% url 'panel:quality' %}">کنترل کیفیت AI</a> و در بخش مدیریت سامانه برای مدیر آموزش ثبت شد.</p>
+    {% elif answer.status == 'blocked' %}
+      <div class="kb-head">{% tag 'مسدود توسط گاردریل' 'red' %}</div>
+      <p class="kb-text">{{ answer.text }}</p>
+    {% elif answer.status == 'unknown' %}
+      <div class="kb-head">{% tag 'نمی‌دانم' 'orange' %}</div>
+      <p class="kb-text"><b>نمی‌دانم.</b>
+        {% if answer.reason == 'no_sources' %}در منابع این درس چیزی مرتبط با این سؤال پیدا نشد.
+        {% elif answer.reason == 'model_unsure' %}منابع درس پاسخ این سؤال را ندارند.
+        {% elif answer.reason == 'numbers' %}پاسخ مدل عددی داشت که در منابع نیامده بود، پس نمایش داده نشد.
+        {% elif answer.reason == 'judge' %}ارزیاب کیفیت ادعایی بی‌پشتوانه یا ناسازگار با منابع در پاسخ یافت، پس نمایش داده نشد.
+        {% elif answer.reason == 'evaluator' %}ارزیاب کیفیت در دسترس نبود و این پاسخ بدون ارزیابی نمایش داده نمی‌شود.
+        {% else %}پاسخ مدل به متن منابع قابل‌استناد نبود، پس نمایش داده نشد.{% endif %}
+        برای پاسخ‌گرفتن، منبعی که این موضوع را پوشش می‌دهد به دانش درس اضافه کنید.</p>
+    {% else %}
+      <div class="kb-head">{% tag 'مرتبط‌ترین بخش‌های منابع' 'blue' %}<span class="hint">مدل زبانی وصل نیست؛ پاسخی نوشته نمی‌شود</span></div>
+    {% endif %}
+    {% if answer.evaluation or answer.screened %}<p class="small muted kb-guard">{% icon 'quality' %}
+      {% if answer.evaluation %}بررسی‌شده توسط گاردریل کیفیت · ریسک {{ answer.evaluation.get_risk_level_display }}{% if answer.evaluation.regenerated %} · یک بار بازسازی شد{% endif %} · <a href="{% url 'panel:quality_detail' answer.evaluation.pk %}">جزئیات ارزیابی</a>{% endif %}
+      {% if answer.screened %} · {{ answer.screened|fa }} بخش منبع به‌دلیل دستور مشکوک به مدل فرستاده نشد{% endif %}</p>{% endif %}
+    {% if answer.sources and answer.status != 'answered' and answer.status != 'blocked' %}
+      <details class="kb-src" {% if answer.status == 'offline' %}open{% endif %}><summary>بخش‌های بازیابی‌شده ({{ answer.sources|length|fa }})</summary>
+        {% for s in answer.sources %}<div class="kb-passage"><span class="tag blue">{{ s.label }}</span><p>{{ s.text }}</p></div>{% endfor %}
+      </details>
+    {% endif %}
+  </div>
+  {% endif %}
+</div>
+
+<div class="grid g2 mt">
+  <div class="card"><div class="card-head">{% h2 'doc' 'blue' 'منابع درس' %}<span class="hint">{{ docs|length|fa }} منبع</span></div>
+    <div class="table-wrap"><table><thead><tr><th>عنوان</th><th>نوع</th><th>بخش‌ها</th><th>تاریخ</th><th></th></tr></thead><tbody>
+    {% for d in docs %}<tr><td><bdi>{{ d.title }}</bdi></td><td class="small">{{ d.get_kind_display }}</td><td>{{ d.parts|fa }}</td><td class="small muted">{{ d.created_at|jdate }}</td>
+      <td><form method="post" action="{% url 'panel:knowledge_delete' d.pk %}" class="inline-form" data-confirm="منبع «{{ d.title }}» حذف شود؟">{% csrf_token %}<button class="btn sm">حذف</button></form></td></tr>
+    {% empty %}<tr><td colspan="5" class="empty">هنوز منبعی اضافه نشده است. بدون منبع، دستیار فقط به سؤال‌های مربوط به آمار کلاس پاسخ می‌دهد.</td></tr>{% endfor %}
+    </tbody></table></div></div>
+
+  <div class="card"><div class="card-head">{% h2 'spark' 'green' 'افزودن منبع' %}<span class="hint">متن را بچسبانید یا فایل متنی بدهید</span></div>
+    <form method="post" action="{% url 'panel:knowledge_add' %}" enctype="multipart/form-data">{% csrf_token %}
+      <div class="form-grid">
+        <div class="field"><label for="kbTitle">عنوان</label><input type="text" id="kbTitle" name="title" maxlength="160" placeholder="مثلاً طرح درس پاییز ۱۴۰۵"></div>
+        <div class="field"><label for="kbKind">نوع</label><select id="kbKind" name="kind">{% for v, l in kinds %}<option value="{{ v }}" {% if v == 'notes' %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+        <div class="field full"><label for="kbText">متن</label><textarea id="kbText" name="text" rows="6" placeholder="متن منبع را اینجا بچسبانید…"></textarea></div>
+        <div class="field full"><label for="kbFile">یا فایل متنی</label><input type="file" id="kbFile" name="file" accept=".txt,.md,text/plain,text/markdown"><span class="help">.txt یا .md با کدگذاری UTF-8، حداکثر ۱ مگابایت</span></div>
+      </div>
+      <button class="btn primary">افزودن به دانش درس</button>
+    </form>
+    <p class="small muted">متن منابع روی همین سرور نگهداری و جست‌وجو می‌شود. هنگام پرسش، فقط چند بخش مرتبط به مدل زبانی فرستاده می‌شود. در منابع نام یا اطلاعات شخصی دانشجو نگذارید.</p></div>
+</div>
+{% endblock %}

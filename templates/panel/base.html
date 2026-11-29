@@ -15,7 +15,7 @@
   <aside class="sidebar" id="sidebar" aria-label="منوی اصلی">
     <div class="brand"><img src="{% static 'assets/emblem.webp' %}" alt="" style="width:40px;height:40px;flex:none"><div><b>کلاس‌یار</b><small>دستیار هوشمند استاد</small></div></div>
     <nav id="nav">
-      {% for key, label in nav %}<a class="nav-btn" href="{% url 'panel:'|add:key %}" {% if view == key %}aria-current="page"{% endif %}>{% icon key %}{{ label }}{% if key == 'suggestions' and pending_count %}<span class="badge" aria-label="{{ pending_count|fa }} پیشنهاد در انتظار">{{ pending_count|fa }}</span>{% endif %}</a>{% endfor %}
+      {% for key, label in nav %}<a class="nav-btn" href="{% url 'panel:'|add:key %}" {% if view == key %}aria-current="page"{% endif %}>{% icon key %}{{ label }}{% if key == 'suggestions' and pending_count %}<span class="badge" aria-label="{{ pending_count|fa }} پیشنهاد در انتظار">{{ pending_count|fa }}</span>{% endif %}{% if key == 'quality' and review_count %}<span class="badge" aria-label="{{ review_count|fa }} پاسخ در انتظار بررسی">{{ review_count|fa }}</span>{% endif %}</a>{% endfor %}
     </nav>
     <div class="ai-widget"><div class="bot" aria-hidden="true">AI</div><b>دستیار آماده است</b><br>{{ pending_count|fa }} پیشنهاد منتظر تصمیم شما.<div class="eq" aria-hidden="true">{% for i in "0123456012345601234560" %}<i></i>{% endfor %}</div></div>
   </aside>
