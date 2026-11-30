@@ -90,3 +90,44 @@ document.addEventListener('submit', e => {
   const f = e.target; if (!f.dataset.busy) return;
   const b = f.querySelector('button'); if (b) { b.disabled = true; b.textContent = f.dataset.busy; }
 });
+
+// Dashboard header: the background dot grid (28px, as in the CSS pattern) drawn as a slow wave. Each dot is lifted a
+// few pixels and a little brighter on the crest of two sine waves (~9 s and ~13 s per cycle). Without JS, or with
+// "reduce motion", the static CSS pattern stays. requestAnimationFrame stops by itself while the tab is hidden.
+(() => {
+  const hero = $('.hero');
+  if (!hero || !window.ResizeObserver || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const c = document.createElement('canvas');
+  const ctx = c.getContext('2d');
+  if (!ctx) return;
+  c.className = 'bg-wave';
+  c.setAttribute('aria-hidden', 'true');
+  hero.prepend(c);
+  hero.classList.add('waving');
+  const STEP = 28, R = 1.3, AMP = 4;
+  let w = 0, h = 0;
+  const size = () => {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    w = hero.clientWidth; h = hero.clientHeight;
+    c.width = w * dpr; c.height = h * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  };
+  new ResizeObserver(size).observe(hero);
+  size();
+  const frame = ms => {
+    const t = ms / 1000;
+    ctx.clearRect(0, 0, w, h);
+    for (let x = STEP / 2; x < w; x += STEP) {
+      for (let y = STEP / 2; y < h + STEP; y += STEP) {
+        const s = Math.sin(x / 140 + y / 260 + t * 0.7) * 0.65 + Math.sin(x / 90 - y / 120 - t * 0.48) * 0.35;
+        const k = (s + 1) / 2;                          // 0 … 1, brighter on the crest
+        ctx.fillStyle = `rgba(${38 + k * 20 | 0},${48 + k * 28 | 0},${90 + k * 34 | 0},${0.35 + k * 0.25})`;
+        ctx.beginPath();
+        ctx.arc(x, y + s * AMP, R + k * 0.25, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    requestAnimationFrame(frame);
+  };
+  requestAnimationFrame(frame);
+})();
