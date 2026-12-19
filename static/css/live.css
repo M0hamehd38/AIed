@@ -1,12 +1,15 @@
 /* Student phone page: small, fast, readable in a bright classroom. */
-@font-face{font-family:'Digi Rastin Plus';src:url('../fonts/DigiRastinPlus-Circle.woff2') format('woff2');font-weight:100 900;font-display:swap}
-@font-face{font-family:Sahel;src:url('../fonts/Sahel.woff2') format('woff2');font-weight:400;font-display:swap}
-@font-face{font-family:Sahel;src:url('../fonts/Sahel-Bold.woff2') format('woff2');font-weight:700;font-display:swap}
+/* Estedad by the Estedad Project Authors (github.com/aminabedi68/Estedad) — SIL OFL 1.1 (fonts/LICENSE-Estedad) */
+@font-face{font-family:Estedad;src:url('../fonts/Estedad-FD-Light.woff2') format('woff2');font-weight:300;font-display:swap}
+@font-face{font-family:Estedad;src:url('../fonts/Estedad-FD-Regular.woff2') format('woff2');font-weight:400;font-display:swap}
+@font-face{font-family:Estedad;src:url('../fonts/Estedad-FD-Medium.woff2') format('woff2');font-weight:500;font-display:swap}
+@font-face{font-family:Estedad;src:url('../fonts/Estedad-FD-Bold.woff2') format('woff2');font-weight:700;font-display:swap}
+@font-face{font-family:Estedad;src:url('../fonts/Estedad-FD-Black.woff2') format('woff2');font-weight:900;font-display:swap}
 :root{--bg:#f4f6fb;--card:#fff;--ink:#16213f;--muted:#66728c;--line:#e1e6f1;--blue:#3f62ef;--pale:#e8edff;--green:#12916b;--green-bg:#e3f5ee;--orange:#c46c06;--orange-bg:#fff1de;--red:#d1424f}
 @media (prefers-color-scheme:dark){:root{--bg:#0b1126;--card:#131b36;--ink:#e5eaf7;--muted:#97a3c0;--line:#25304f;--blue:#7a96ff;--pale:#1d2a57;--green:#37c695;--green-bg:rgba(55,198,149,.14);--orange:#f2a64a;--orange-bg:rgba(242,166,74,.15);--red:#f0707c;color-scheme:dark}}
 *{box-sizing:border-box}
 html,body{margin:0}
-body{background:var(--bg);color:var(--ink);font-family:'Digi Rastin Plus',Sahel,Tahoma,sans-serif;word-spacing:.1em;font-size:16px;line-height:1.8;
+body{background:var(--bg);color:var(--ink);font-family:Estedad,Tahoma,"Segoe UI",sans-serif;font-size:16px;line-height:1.8;
   padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
 .wrap{max-width:460px;margin:0 auto;display:grid;gap:14px}
 .brand{display:flex;align-items:center;gap:8px;font-weight:700}

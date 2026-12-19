@@ -1,7 +1,9 @@
-/* Vazirmatn by Saber Rastikerdar — SIL OFL 1.1 (fonts/LICENSE-Vazirmatn) */
-@font-face{font-family:Vazirmatn;src:url('../fonts/Vazirmatn-Regular.woff2') format('woff2');font-weight:400;font-display:swap}
-@font-face{font-family:Vazirmatn;src:url('../fonts/Vazirmatn-Medium.woff2') format('woff2');font-weight:500;font-display:swap}
-@font-face{font-family:Vazirmatn;src:url('../fonts/Vazirmatn-Bold.woff2') format('woff2');font-weight:700;font-display:swap}
+/* Estedad by the Estedad Project Authors (github.com/aminabedi68/Estedad) — SIL OFL 1.1 (fonts/LICENSE-Estedad) */
+@font-face{font-family:Estedad;src:url('../fonts/Estedad-FD-Light.woff2') format('woff2');font-weight:300;font-display:swap}
+@font-face{font-family:Estedad;src:url('../fonts/Estedad-FD-Regular.woff2') format('woff2');font-weight:400;font-display:swap}
+@font-face{font-family:Estedad;src:url('../fonts/Estedad-FD-Medium.woff2') format('woff2');font-weight:500;font-display:swap}
+@font-face{font-family:Estedad;src:url('../fonts/Estedad-FD-Bold.woff2') format('woff2');font-weight:700;font-display:swap}
+@font-face{font-family:Estedad;src:url('../fonts/Estedad-FD-Black.woff2') format('woff2');font-weight:900;font-display:swap}
 :root{
   --bg:#f5f7fb;--card:#fff;--ink:#192640;--muted:#77839b;--line:#e7ebf3;
   --blue:#4169f5;--pale:#edf1ff;--green:#13a67b;--orange:#f4a340;--red:#e85b68;--purple:#8c62db;
@@ -10,7 +12,7 @@
 }
 *{box-sizing:border-box}
 html,body{margin:0}
-body{background:var(--bg);color:var(--ink);font-family:Vazirmatn,Tahoma,"Segoe UI",sans-serif;font-size:14px;line-height:1.8}
+body{background:var(--bg);color:var(--ink);font-family:Estedad,Tahoma,"Segoe UI",sans-serif;font-size:14px;line-height:1.8}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
 :focus-visible{outline:2px solid var(--blue);outline-offset:2px}
