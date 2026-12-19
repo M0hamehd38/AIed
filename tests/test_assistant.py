@@ -230,7 +230,7 @@ def test_provider_choice(settings):
     assert llm.provider() is None   # no address, no provider
 
 
-# ---------------------------------------------------------------- OpenRouter / DeepSeek V4 (free)
+# ---------------------------------------------------------------- OpenRouter (free model by default)
 class Endpoint:
     """Plays an OpenAI-style endpoint that accepts only some response_format types."""
 
@@ -256,13 +256,13 @@ def openrouter(settings, monkeypatch, endpoint):
     return p
 
 
-def test_openrouter_defaults_to_free_deepseek_v4(settings):
+def test_openrouter_defaults_to_a_free_model(settings):
     settings.LLM_PROVIDER, settings.LLM_API_KEY, settings.LLM_MODEL, settings.LLM_BASE_URL = 'openrouter', 'sk-or-test', '', ''
     p = llm.provider()
-    assert p.model == 'deepseek/deepseek-v4-flash:free' and p.base_url == 'https://openrouter.ai/api/v1'
+    assert p.model == 'google/gemma-4-31b-it:free' and p.base_url == 'https://openrouter.ai/api/v1'
     assert p._opener is p._public   # a public service: goes through the normal outbound route
     d = llm.describe()
-    assert d['on'] and 'DeepSeek V4' in d['label'] and 'رایگان' in d['where']
+    assert d['on'] and 'Gemma 4' in d['label'] and 'رایگان' in d['where']
     settings.LLM_API_KEY = ''
     assert llm.provider() is None and not llm.describe()['on']   # no key, no provider
 
@@ -277,7 +277,7 @@ def test_steps_down_to_what_the_endpoint_accepts(settings, monkeypatch, accepts,
     assert out.drafts[0].evidence_id == 'concept:1'
     assert [m for m, *_ in ep.seen] == tries
     mode, url, headers, body = ep.seen[-1]
-    assert url == 'https://openrouter.ai/api/v1/chat/completions' and body['model'] == 'deepseek/deepseek-v4-flash:free'
+    assert url == 'https://openrouter.ai/api/v1/chat/completions' and body['model'] == 'google/gemma-4-31b-it:free'
     assert headers['Authorization'] == 'Bearer sk-or-test'
     if mode != 'json_schema':   # without schema support, the schema is spelled out for the model
         assert '"evidence_id"' in body['messages'][0]['content']

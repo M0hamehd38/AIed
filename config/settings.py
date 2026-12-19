@@ -72,7 +72,7 @@ STT_TIMEOUT = int(os.environ.get('STT_TIMEOUT', '30'))
 
 # language model for the assistant (phase 4); empty = rule-based drafts only. See apps/insights/llm.py
 LLM_PROVIDER = os.environ.get('LLM_PROVIDER', '')          # '', 'anthropic', 'openai_compatible' or 'openrouter'
-LLM_MODEL = os.environ.get('LLM_MODEL', '')                # anthropic: claude-opus-5-5; openrouter: deepseek/deepseek-v4-flash:free
+LLM_MODEL = os.environ.get('LLM_MODEL', '')                # anthropic: claude-opus-5-5; openrouter: google/gemma-4-31b-it:free
 LLM_BASE_URL = os.environ.get('LLM_BASE_URL', '')          # openai_compatible only, e.g. http://llm.uni.local/v1
 LLM_API_KEY = os.environ.get('LLM_API_KEY', '')            # anthropic: falls back to ANTHROPIC_API_KEY; openrouter: required
 LLM_EFFORT = os.environ.get('LLM_EFFORT', 'medium')        # anthropic: low / medium / high

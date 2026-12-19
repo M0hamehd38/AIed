@@ -5,7 +5,8 @@ Which provider runs is a deployment setting (LLM_PROVIDER):
   ''                   — none: only the rule-based drafts s1–s4
   'anthropic'          — Claude through the official `anthropic` SDK
   'openai_compatible'  — a model the university runs itself behind an OpenAI-style /chat/completions endpoint
-  'openrouter'         — a model on OpenRouter; by default the free DeepSeek V4 Flash (deepseek/deepseek-v4-flash:free)
+  'openrouter'         — a model on OpenRouter; by default the free Gemma 4 31B (google/gemma-4-31b-it:free).
+                         OpenRouter's free list changes; any id from it can be set in LLM_MODEL
 Callers only ever pass aggregated, anonymous course figures (see assistant.brief); nothing here sees people.
 """
 import ipaddress
@@ -163,7 +164,7 @@ def provider():
 
 
 OPENROUTER_URL = 'https://openrouter.ai/api/v1'
-OPENROUTER_MODEL = 'deepseek/deepseek-v4-flash:free'   # DeepSeek V4 Flash, free tier (daily request cap)
+OPENROUTER_MODEL = 'google/gemma-4-31b-it:free'   # Gemma 4 31B, free tier (20 requests/minute, daily cap)
 
 
 def describe():
@@ -176,6 +177,6 @@ def describe():
     if kind == 'openrouter' and settings.LLM_API_KEY:
         model = settings.LLM_MODEL or OPENROUTER_MODEL
         free = model.endswith(':free')
-        return {'on': True, 'label': 'DeepSeek V4 Flash (رایگان)' if model == OPENROUTER_MODEL else model,
+        return {'on': True, 'label': 'Gemma 4 31B (رایگان)' if model == OPENROUTER_MODEL else model,
                 'where': 'سرویس ابری OpenRouter' + ('؛ نسخه‌ی رایگان با سقف درخواست روزانه' if free else '')}
     return {'on': False, 'label': '', 'where': ''}
